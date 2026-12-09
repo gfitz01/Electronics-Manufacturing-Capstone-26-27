@@ -246,7 +246,46 @@ def resolve_holdout(pool_dir, paths, class_name):
     return found, ambiguous, unmatched
 
 
-def build(args):
+def duplicate_groups(path):
+    """split/class/filename -> rotation-duplicate group id. Rotated copies of
+    one physical part share a group; a part with no copies is not listed."""
+    group_of = {}
+    p = Path(path)
+    if not p.is_file():
+        return group_of
+    with open(p, newline="") as f:
+        for row in csv.DictReader(f):
+            g = row["group"]
+            group_of[tail(row["file_a"])] = g
+            group_of[tail(row["file_b"])] = g
+    return group_of
+
+
+def closeness(predicted, thresholds):
+    """split/class/filename -> how close stage two's call is to its cutoff,
+    0 = right on it (the model cannot decide), 1 = as far as it gets. The
+    distance is scaled per flag so spot's low cutoff counts like the others."""
+    cuts = {f: 0.5 for f in FLAG_NAMES}
+    tp = Path(thresholds)
+    if tp.is_file():
+        flags = json.loads(tp.read_text()).get("flags", {})
+        for f in FLAG_NAMES:
+            if f in flags and flags[f].get("threshold") is not None:
+                cuts[f] = float(flags[f]["threshold"])
+    out = {}
+    with open(predicted, newline="") as f:
+        for row in csv.DictReader(f):
+            best = 1.0
+            for fl in FLAG_NAMES:
+                pr, c = float(row[f"p_{fl}"]), cuts[fl]
+                d = (c - pr) / c if pr < c else (pr - c) / (1 - c)
+                best = min(best, abs(d))
+            out[tail(row["file"])] = best
+    return out
+
+
+def cluster_defects(args):
+    """The two-cluster grouping the comparison rounds are balanced on."""
     from sklearn.cluster import KMeans
     from sklearn.decomposition import PCA
 
@@ -275,9 +314,184 @@ def build(args):
         print(f"  cluster {label}  ->  group {grouping[label]}   "
               f"{sizes[label]:>5} castings")
     print()
+    return paths, labels, grouping, sizes
+
+
+def polar_image(path, n_ang=120, n_rad=40):
+    """The part unrolled around its centre: rows are angle, columns radius.
+    A rotated copy of a part is the same image shifted along the rows, and a
+    flipped copy is it reversed, so both can be matched exactly."""
+    import cv2
+    g = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    if g is None:
+        return None
+    g = cv2.resize(g, (256, 256), interpolation=cv2.INTER_AREA).astype(np.float32)
+    b = cv2.GaussianBlur(g, (0, 0), 3)
+    yy, xx = np.mgrid[0:256, 0:256]
+    mid = ((yy - 128) ** 2 + (xx - 128) ** 2) < 100 ** 2
+    m = (b <= np.percentile(b[mid], 12)) & mid       # the dark cavity ring
+    cy, cx = (yy[m].mean(), xx[m].mean()) if m.sum() > 50 else (128.0, 128.0)
+    detail = cv2.GaussianBlur(g, (0, 0), 1.5) - cv2.GaussianBlur(g, (0, 0), 8.0)
+    pol = cv2.warpPolar(detail, (n_rad, n_ang), (float(cx), float(cy)), 118.0,
+                        cv2.WARP_POLAR_LINEAR).astype(np.float32)
+    return (pol - pol.mean(axis=0)) / (pol.std(axis=0) + 1e-6)
+
+
+class CopyFinder:
+    """Best match of a part against every part added so far, over every
+    rotation and flipped, on surface detail. The rotation-duplicate list
+    misses copies that were also shifted or zoomed; this catches them. Known
+    copies score 0.75-1.0; different parts rarely pass 0.75.
+
+    A rotation-proof signature finds the closest few first, and only those
+    get the full aligned comparison, which keeps it fast."""
+
+    def __init__(self, capacity, n_ang=120, n_rad=40, harmonics=20, shortlist=8):
+        self.F = np.zeros((capacity, n_ang, n_rad), np.complex64)
+        self.S = np.zeros((capacity, harmonics * n_rad), np.float32)
+        self.h, self.k, self.n = harmonics, shortlist, 0
+
+    def _sig(self, pol):
+        s = np.log1p(np.abs(np.fft.rfft(pol, axis=0))[1:self.h + 1]).ravel()
+        return s / (np.linalg.norm(s) + 1e-9)
+
+    def add(self, pol):
+        self.F[self.n] = np.fft.fft(pol, axis=0)
+        self.S[self.n] = self._sig(pol)
+        self.n += 1
+
+    def best(self, pol):
+        if self.n == 0:
+            return 0.0
+        near = np.argsort(-(self.S[:self.n] @ self._sig(pol)))[:self.k]
+        R, out = self.F[near], 0.0
+        for q in (pol, pol[::-1]):
+            Q = np.conj(np.fft.fft(q, axis=0)).astype(np.complex64)
+            cc = np.real(np.fft.ifft(R * Q[None], axis=1)).sum(axis=2) / q.size
+            out = max(out, float(cc.max()))
+        return out
+
+
+def build(args):
+    if args.teach:
+        # A teaching round is not balanced on, or compared across, the
+        # two clusters, so it skips them (and scikit-learn).
+        if args.primary not in FLAG_NAMES:
+            raise SystemExit(f"--primary must be one of {FLAG_NAMES}")
+        paths = defect_images(args.data, args.class_name)
+        labels = np.zeros(len(paths), dtype=int)
+        grouping, sizes = {0: "-"}, {0: len(paths)}
+    else:
+        paths, labels, grouping, sizes = cluster_defects(args)
 
     rng = random.Random(args.seed)
-    if args.holdout:
+    own_key = Path(args.out) / f"blind_key_{args.tag}.csv"
+    if args.teach and own_key.exists():
+        if not args.replace:
+            raise SystemExit(f"Round {args.tag} already exists in {args.out}. "
+                             "Pick a new --tag, or --replace to rebuild it")
+        if (Path(args.out) / f"labels_{args.tag}.csv").exists():
+            raise SystemExit(f"labels_{args.tag}.csv exists: round {args.tag} "
+                             "has answers, so it will not be rebuilt")
+    if args.teach:
+        # A round to TEACH stage two. Only castings in the training split --
+        # never the held-out validation castings that test it -- never one
+        # shown in an earlier round, and one per physical part: a rotated
+        # copy of a part already labelled teaches nothing new.
+        pool_dir = Path(args.teach)
+        if not pool_dir.is_dir():
+            raise SystemExit(f"Missing {pool_dir}\n--teach wants the training "
+                             "folder, e.g. data_grouped/train/def_front")
+        here, ambiguous, unmatched = resolve_holdout(pool_dir, paths,
+                                                     args.class_name)
+        # Parts that already have answers: every round with a labels_<tag>.csv
+        # (r2 trains stage two, v1 tests it). A round that was shown but never
+        # answered in the four-flag form -- r3, or round 1's two-flag labels --
+        # taught the model nothing, so its parts are fair game.
+        already, answered = set(), []
+        for lab in sorted(Path(args.out).glob("labels_*.csv")):
+            rtag = lab.stem[len("labels_"):]
+            key = Path(args.out) / f"blind_key_{rtag}.csv"
+            if rtag != args.tag and key.is_file():
+                answered.append(rtag)
+                with open(key, newline="") as f:
+                    already |= {tail(r["file"]) for r in csv.DictReader(f)}
+        print(f"  Answered rounds kept out: {', '.join(answered) or 'none'}")
+        group_of = duplicate_groups(args.duplicates)
+        part = lambda i: group_of.get(tail(paths[i]), tail(paths[i]))
+        done_parts = {group_of.get(k, k) for k in already}
+        pool = [i for i in here if part(i) not in done_parts]
+        print(f"  Teaching round: {len(here)} castings in {pool_dir}, "
+              f"{len(here) - len(pool)} already labelled (or a rotated copy")
+        print(f"  of one), {len(pool)} left to draw from.")
+        if ambiguous or unmatched:
+            print(f"  ({ambiguous} skipped as an ambiguous filename, "
+                  f"{unmatched} not found in {args.data})")
+
+        pick = args.pick
+        near = {}
+        if pick != "random":
+            if Path(args.predicted).is_file():
+                near = closeness(args.predicted, args.thresholds)
+            else:
+                print(f"  No {args.predicted}; picking at random instead.")
+                pick = "random"
+        n_unsure = {"uncertain": args.n, "mixed": (args.n * 3) // 4,
+                    "random": 0}[pick]
+
+        chosen, used = [], set()
+        finder = None
+        if args.copy_corr < 1:
+            # reference parts: everything labelled before, and the held-out
+            # castings (a copy of one in training would leak into the test)
+            val_here, _, _ = resolve_holdout(Path(args.holdout_dir), paths,
+                                             args.class_name)
+            idx_of = {tail(pth): i for i, pth in enumerate(paths)}
+            refs = sorted({idx_of[k] for k in already if k in idx_of}
+                          | set(val_here))
+            finder = CopyFinder(len(refs) + args.n)
+            for i in refs:
+                pol = polar_image(paths[i])
+                if pol is not None:
+                    finder.add(pol)
+            print(f"  Checking every pick for copies (any rotation, flipped) "
+                  f"against {finder.n} labelled or held-out parts.")
+        copies = [0]
+        def take(order, limit):
+            for i in order:
+                if len(chosen) >= limit:
+                    break
+                if part(i) in used:
+                    continue
+                used.add(part(i))
+                if finder is not None:
+                    pol = polar_image(paths[i])
+                    if pol is None:
+                        continue
+                    if finder.best(pol) >= args.copy_corr:
+                        copies[0] += 1
+                        continue
+                    finder.add(pol)
+                chosen.append(i)
+        if n_unsure:
+            take(sorted(pool, key=lambda i: near.get(tail(paths[i]), 1.0)),
+                 n_unsure)
+        rest = [i for i in pool if part(i) not in used]
+        rng.shuffle(rest)
+        take(rest, args.n)
+        if len(chosen) < args.n:
+            print(f"  Only {len(chosen)} new parts are left -- the rest are "
+                  "copies of parts already labelled or held out.")
+        if finder is not None:
+            print(f"  {copies[0]} skipped as a copy of a part already picked, "
+                  "labelled or held out.")
+        picked = [(i, int(labels[i])) for i in chosen]
+        rng.shuffle(picked)
+        per_group = None
+        sampling = f"teach-{pick}"
+        print(f"  {n_unsure} the model is least sure about, "
+              f"{args.n - n_unsure} at random, one per physical part.\n")
+    elif args.holdout:
         # A round for MEASURING stage two, not teaching it. Draws only from
         # castings in a folder the model never trained on -- the validation
         # split -- and never one already labelled in an earlier round. Label
@@ -394,6 +608,12 @@ def build(args):
             .replace("__FLAGS__", json.dumps(FLAG_NAMES))
             .replace("__N__", str(len(picked)))
             .replace("__PRIMARY__", args.primary))
+    if args.teach:
+        html = (html
+                .replace("python label_check.py --score my_labels.csv",
+                         f"python train_defect_types.py --no-pos-weight "
+                         f"--rounds r2,{args.tag}")
+                .replace("my_labels.csv", f"labels{tag}.csv"))
     (out / f"blind_labels{tag}.html").write_text(html, encoding="utf-8")
 
     print(f"  {out/f'blind_labels{tag}.html'}   <- open this")
@@ -402,6 +622,14 @@ def build(args):
     if per_group is not None:
         print(f"{len(picked)} castings, {per_group} from each group, shuffled "
               f"(seed {args.seed}).")
+    elif args.teach:
+        print(f"{len(picked)} castings from the training split, shuffled "
+              f"(seed {args.seed}). None are in the held-out set.")
+        print(f"Label them, then move the download ({f'labels{tag}.csv'}) "
+              f"into {out}\\ and run:")
+        print(f"    python train_defect_types.py --no-pos-weight --rounds r2,{args.tag}")
+        print(f"    python apply_defect_types.py --no-pos-weight --rounds r2,{args.tag}")
+        print(f"    python validate_defect_types.py --tag v1 --no-pos-weight")
     elif sampling == "holdout":
         by = Counter(grouping[g] for _, g in picked)
         print(f"{len(picked)} castings drawn at random from {args.holdout} "
@@ -506,8 +734,7 @@ which group any of them came from.</p>
   castings, which is why it could not sort anything. If you find yourself
   ticking <em>spot on face</em> on almost everything again, the wording still
   needs tightening &mdash; tell me rather than pushing through.</p>
-  <p>Go on first impression. Press <code>0</code> if the image is genuinely
-  unreadable.</p>
+  <p>Go on first impression. Press <code>0</code> if the part looks undamaged.</p>
 </div>
 
 <div class="bar"><span id="fill"></span></div>
@@ -522,13 +749,12 @@ which group any of them came from.</p>
 __TOGGLES__
       <div class="go">
         <button class="next" onclick="advance()">space &nbsp;&rarr;</button>
-        <button onclick="skip()"><kbd>0</kbd> image unusable</button>
+        <button onclick="looksOk()"><kbd>0</kbd> looks undamaged</button>
       </div>
-      <p class="hint">Nothing ticked + space = <strong>you can see it fine
-      and none of the four are present</strong>. That is an answer, and it
-      gets recorded. <code>0</code> is only for an image you genuinely
-      cannot judge &mdash; blurred, cropped, too dark &mdash; and it is
-      thrown away, not counted.</p>
+      <p class="hint"><code>0</code> = <strong>the part looks undamaged</strong>
+      &mdash; no visible defect at all. Nothing ticked + space = <strong>damaged,
+      but none of the four types fit</strong>. Both are real answers and both
+      get recorded.</p>
       <p class="back"><a onclick="back()">&larr; back one</a></p>
     </div>
   </div>
@@ -596,7 +822,15 @@ function toggle(flag) {
 
 function advance() {
   if (at >= CARDS.length) return;
-  answers[CARDS[at].id] = Object.assign({}, current);
+  answers[CARDS[at].id] = Object.assign({}, current, {looks_ok: 0});
+  at++;
+  render();
+}
+
+function looksOk() {
+  if (at >= CARDS.length) return;
+  const a = {}; FLAGS.forEach(f => a[f] = 0); a.looks_ok = 1;
+  answers[CARDS[at].id] = a;
   at++;
   render();
 }
@@ -616,11 +850,11 @@ function again() {
 }
 
 function csvText() {
-  let out = 'id,' + FLAGS.join(',') + '\\n';
+  let out = 'id,' + FLAGS.join(',') + ',looks_ok\\n';
   for (const c of CARDS) {
     const a = answers[c.id];
-    if (!a || a === 'skip') out += c.id + ',' + FLAGS.map(() => '?').join(',') + '\\n';
-    else out += c.id + ',' + FLAGS.map(f => a[f] ? 1 : 0).join(',') + '\\n';
+    if (!a || a === 'skip') out += c.id + ',' + FLAGS.map(() => '?').join(',') + ',?\\n';
+    else out += c.id + ',' + FLAGS.map(f => a[f] ? 1 : 0).join(',') + ',' + (a.looks_ok ? 1 : 0) + '\\n';
   }
   return out;
 }
@@ -636,7 +870,7 @@ function save() {
 
 document.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { advance(); e.preventDefault(); }
-  else if (e.key === '0') { skip(); e.preventDefault(); }
+  else if (e.key === '0') { looksOk(); e.preventDefault(); }
 __KEYMAP__
   else if (e.key === 'Backspace' || e.key === 'ArrowLeft') { back(); e.preventDefault(); }
 });
@@ -893,6 +1127,25 @@ def main():
                          "validation split), skipping any already labelled. "
                          "Use it to MEASURE stage two rather than teach it: "
                          "label the round, then run validate_defect_types.py.")
+    ap.add_argument("--teach", nargs="?", metavar="DIR",
+                    const="data_grouped/train/def_front", default=None,
+                    help="a round to TRAIN stage two on: training-split "
+                         "castings only, none labelled before, one per "
+                         "physical part")
+    ap.add_argument("--pick", choices=["mixed", "uncertain", "random"],
+                    default="mixed",
+                    help="--teach: mixed = 3/4 the model is least sure about "
+                         "+ 1/4 random (default)")
+    ap.add_argument("--duplicates", default="rotation_duplicates.csv")
+    ap.add_argument("--copy-corr", type=float, default=0.72,
+                    help="--teach: skip a pick that matches a part already "
+                         "picked, labelled or held out this well (1 = off)")
+    ap.add_argument("--holdout-dir", default="data_grouped/val/def_front")
+    ap.add_argument("--replace", action="store_true",
+                    help="--teach: rebuild a round that has no answers yet")
+    ap.add_argument("--predicted", default="defect_types/predicted.csv")
+    ap.add_argument("--thresholds",
+                    default="defect_types/stage_two/thresholds_nopw.json")
     ap.add_argument("--n", type=int, default=200, help="sample size (even)")
     ap.add_argument("--size", type=int, default=380)
     ap.add_argument("--seed", type=int, default=11)

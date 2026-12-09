@@ -106,3 +106,10 @@ results/detector/
 yolov8*.pt
 # ...but share the trained part detector (6.5 MB) so the team can run the scanner without retraining
 !detector/impeller.pt
+
+# Kaggle un-augmented originals and the part-based split (dataset licence: CC BY-NC-ND)
+casting_512x512/
+data_parts/
+test_sheets/print_sheets_real*
+test_sheets/print_sheets_clear*
+test_sheets/print_sheets_gray*

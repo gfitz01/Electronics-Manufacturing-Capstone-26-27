@@ -1,0 +1,11 @@
+{
+  "tag": "t1",
+  "flags": [
+    "fray",
+    "chip",
+    "spot",
+    "slash"
+  ],
+  "sampling": "every defective photo in the data_parts validation set (held out)",
+  "n": 127
+}

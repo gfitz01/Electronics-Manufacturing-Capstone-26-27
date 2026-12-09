@@ -169,3 +169,9 @@ Open `http://127.0.0.1:8000/`. The API serves the sibling
 dashboard loads the report automatically and can refresh it without reloading
 the page. To use different locations, pass `--report` and `--frontend-dir` to
 `api.py`.
+
+To watch the live scanner instead, run `python api.py --live` in a second
+terminal while `multi_inspect.py` runs. Each request serves the newest
+`scans/<stamp>/session.json`, which updates every time you press `c`.
+Add `--host 0.0.0.0` to open the dashboard from another computer on the
+same network.

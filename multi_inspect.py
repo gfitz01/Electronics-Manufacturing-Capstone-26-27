@@ -225,17 +225,25 @@ class YoloFinder:
     box round each part's rim; the crop the classifiers see is then sized
     from the rim the same way the dataset photos were framed."""
 
-    def __init__(self, weights, conf=0.5, imgsz=832, crop_per_rim_diameter=1.236):
+    def __init__(self, weights, conf=0.5, imgsz=832, crop_per_rim_diameter=1.236, half=False):
         from ultralytics import YOLO
         import torch
         self.model = YOLO(str(weights))
         self.device = 0 if torch.cuda.is_available() else "cpu"
+        self.half = bool(half) and self.device == 0
+        # newer Ultralytics renamed 'half' to 'quantize' (and warns about 'half')
+        try:
+            from ultralytics.cfg import DEFAULT_CFG_DICT
+            new_name = "quantize" in DEFAULT_CFG_DICT
+        except Exception:
+            new_name = False
+        self.precision = ({"quantize": 16} if new_name else {"half": True}) if self.half else {}
         self.conf, self.imgsz, self.k = conf, imgsz, crop_per_rim_diameter
         self.name = f"trained detector ({weights})"
 
     def __call__(self, frame, want_mask=False):
         res = self.model.predict(frame, imgsz=self.imgsz, conf=self.conf,
-                                 device=self.device, verbose=False)[0]
+                                 device=self.device, verbose=False, **self.precision)[0]
         xyxy = res.boxes.xyxy.cpu().numpy() if len(res.boxes) else np.zeros((0, 4))
         conf = res.boxes.conf.cpu().numpy() if len(res.boxes) else np.zeros(0)
         parts = boxes_to_parts(frame.shape, xyxy, conf, self.k)
@@ -276,8 +284,8 @@ def make_finder(args):
     except (OSError, ValueError):
         meta = {}
     try:
-        return YoloFinder(w, args.det_conf, meta.get("imgsz", 832),
-                          meta.get("crop_per_rim_diameter", 1.236))
+        return YoloFinder(w, args.det_conf, args.det_size or meta.get("imgsz", 832),
+                          meta.get("crop_per_rim_diameter", 1.236), half=args.half)
     except ImportError:
         if args.finder == "yolo":
             raise SystemExit("Ultralytics is not installed:  pip install ultralytics")
@@ -466,7 +474,16 @@ class Session:
         }
         tmp = self.dir / "session.json.tmp"
         tmp.write_text(json.dumps(doc, indent=1), encoding="utf-8")
-        os.replace(tmp, self.dir / "session.json")   # never half-written
+        # never half-written. Windows refuses the swap while another program
+        # (api.py --live) has session.json open for its brief read: retry.
+        for _ in range(40):
+            try:
+                os.replace(tmp, self.dir / "session.json")
+                return
+            except PermissionError:
+                time.sleep(0.05)
+        print(f"warning: {self.dir / 'session.json'} stayed locked; this "
+              f"recording is in {tmp.name} and parts.csv")
 
     def tally(self):
         good = sum(1 for r in self.records if r["verdict"] == "good")
@@ -497,8 +514,7 @@ def draw(frame, tracks, session, info, doubtful, mask=None, cuts=None, sel_id=No
         if t["id"] == sel_id:          # the part being looked at in the panel
             cv2.rectangle(view, (x0 - 5, y0 - 5), (x0 + side + 5, y0 + side + 5),
                           YELLOW, 3)
-        word = "DEFECTIVE" if res["defective"] else "GOOD"
-        head = f"#{t['pos']} {word} {100*res['confidence']:.0f}%"
+        head = f"#{t['pos']} {verdict_text(res)}"
         found = ", ".join(fl + ("?" if fl in doubtful else "") for fl in res["found"])
         if found:
             head += "  " + found
@@ -544,9 +560,8 @@ def draw(frame, tracks, session, info, doubtful, mask=None, cuts=None, sel_id=No
             cv2.rectangle(panel, (4, y - 18), (PANEL_WIDTH - 4, y + block - 22),
                           YELLOW, 2)
         L._text(panel, f"#{t['pos']}", (x0, y), 0.55, L.WHITE, 1)
-        L._text(panel, ("DEFECTIVE " if res["defective"] else "GOOD ") +
-                f"{100*res['confidence']:.0f}%", (x0 + 46, y), 0.55, col, 2)
-        if res["defective"] and res["types"]:
+        L._text(panel, verdict_text(res), (x0 + 46, y), 0.55, col, 2)
+        if res["types"] and (res["defective"] or res.get("overruled")):
             for k, fl in enumerate(FLAGS):
                 bx = x0 + k * (bar_w + gap)
                 p, hit, doubt = res["types"][fl], fl in res["found"], fl in doubtful
@@ -607,6 +622,54 @@ def classify(inspector, frame, parts):
 # modes
 # --------------------------------------------------------------------------
 
+def require_reason(res, on=True):
+    """Both models must agree: a part is DEFECTIVE only when the defect-type
+    model actually finds a fray, chip, spot or slash. 'Defective' with no
+    reason is shown as GOOD (no defect found), keeping its scores visible."""
+    if on and res["defective"] and res.get("types") is not None and not res["found"]:
+        res = dict(res, defective=False, overruled=True)
+    return res
+
+
+def verdict_text(res):
+    if res.get("overruled"):
+        return "GOOD (no defect found)"
+    if res["defective"]:
+        return f"DEFECTIVE {100*res['confidence']:.0f}%"
+    return f"GOOD {100*res['confidence']:.0f}%" if res["confidence"] >= 0.5 else "GOOD"
+
+
+class LatestFrame:
+    """Reads the camera on its own thread and keeps only the newest frame, so
+    waiting on the phone never holds up detection, classification or drawing."""
+
+    def __init__(self, cap):
+        import threading
+        self.cap, self.frame, self.seq, self.ok = cap, None, 0, True
+        self.lock = threading.Lock()
+        self.stop = False
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        while not self.stop:
+            ok, f = self.cap.read()
+            with self.lock:
+                if not ok:
+                    self.ok = False
+                    return
+                self.frame, self.seq = f, self.seq + 1
+
+    def read(self):
+        with self.lock:
+            return self.ok, self.frame, self.seq
+
+    def release(self):
+        self.stop = True
+        self.thread.join(timeout=1)
+        self.cap.release()
+
+
 def run_live(inspector, args, cuts, doubtful, session):
     print(f"Opening camera {args.camera} ...")
     cap, used, dark = L.open_camera(args.camera, args.backend)
@@ -614,6 +677,8 @@ def run_live(inspector, args, cuts, doubtful, session):
         raise SystemExit(f"Camera {args.camera} did not open. "
                          "Try:  python live_inspect.py --list-cameras")
     print(f"Camera {args.camera} via {used}" + ("  -- BLACK" if dark else ""))
+    cap = LatestFrame(cap)
+    last_seq = 0
     win = "Multi-part inspection"
     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
     events = []
@@ -628,21 +693,45 @@ def run_live(inspector, args, cuts, doubtful, session):
     tracker = Tracker(args.smooth)
     paused, show_mask, fps, t_prev = False, False, 0.0, time.time()
     frame, live, crops_by_id, mask = None, [], {}, None
+    every = max(1, args.every)
+    n_frame = 0
+    prof = {"camera": 0.0, "detect": 0.0, "classify": 0.0, "draw": 0.0}
+    prof_frames = prof_checks = 0
 
     while True:
         if not paused:
-            ok, f = cap.read()
+            t0 = time.perf_counter()
+            ok, f, seq = cap.read()
+            while ok and seq == last_seq and time.perf_counter() - t0 < 0.5:
+                time.sleep(0.001)                  # wait for a frame we have not shown
+                ok, f, seq = cap.read()
+            if ok and f is None:                   # nothing has arrived yet
+                cv2.waitKey(1)
+                continue
             if not ok:
                 print("Camera stopped sending frames.")
                 break
-            frame = f
+            frame, last_seq = f, seq
+            t1 = time.perf_counter()
+            prof["camera"] += t1 - t0
+            prof_frames += 1
+            n_frame += 1
+        # the parts sit still, so checking every Nth frame and showing the rest
+        # keeps the picture smooth without losing anything
+        if not paused and (n_frame % every == 0 or n_frame == 1):
+            prof_checks += 1
             out = args.finder_fn(frame, want_mask=show_mask)
             parts, mask = (out if show_mask else (out, None))
+            t2 = time.perf_counter()
+            prof["detect"] += t2 - t1
             crops, p1, p2 = classify(inspector, frame, parts)
+            prof["classify"] += time.perf_counter() - t2
             live = tracker.update(parts, p1, p2)
             crops_by_id = {}
             for t in live:
-                t["result"] = L.decide(t["p_def"], t["p_types"], cuts, args.threshold)
+                t["result"] = require_reason(
+                    L.decide(t["p_def"], t["p_types"], cuts, args.threshold),
+                    not args.trust_stage_one)
                 # crop of this frame for this track (same order as parts)
                 for p, c in zip(parts, crops):
                     if p["box"] == t["box"]:
@@ -672,12 +761,21 @@ def run_live(inspector, args, cuts, doubtful, session):
                     if bx <= fx <= bx + bs and by <= fy <= by + bs:
                         sel_id = t["id"]
         events.clear()
+        t3 = time.perf_counter()
         cv2.imshow(win, draw(frame, live, session,
                              {"source": f"camera {args.camera}", "fps": fps,
                               "paused": paused, "auto": args.auto,
                               "show_conf": show_mask},
                              doubtful, mask if show_mask else None, cuts, sel_id))
         key = cv2.waitKeyEx(1)
+        prof["draw"] += time.perf_counter() - t3
+        if args.timing and prof_frames >= 60:
+            ms = lambda v, n: 1000 * v / max(n, 1)
+            print(f"fps {fps:5.1f} | per frame: camera {ms(prof['camera'], prof_frames):5.1f} ms, "
+                  f"draw {ms(prof['draw'], prof_frames):5.1f} ms | per check: detect "
+                  f"{ms(prof['detect'], prof_checks):5.1f} ms, classify {ms(prof['classify'], prof_checks):5.1f} ms "
+                  f"({len(live)} parts)", flush=True)
+            prof = dict.fromkeys(prof, 0.0); prof_frames = prof_checks = 0
         k = key & 0xFF if key != -1 else 255
         if key in UP_KEYS:
             events.append(("step", -1, 0))
@@ -745,8 +843,8 @@ def run_folder(inspector, args, cuts, session):
         scan = session.new_scan()
         label = L.true_label(path)
         for n, (p, c) in enumerate(zip(parts, crops), start=1):
-            res = L.decide(float(p1[n - 1]), None if p2 is None else p2[n - 1],
-                           cuts, args.threshold)
+            res = require_reason(L.decide(float(p1[n - 1]), None if p2 is None else p2[n - 1],
+                                          cuts, args.threshold), not args.trust_stage_one)
             # a folder's label applies to its images only when each image
             # holds one part, as in the dataset
             session.add(scan, n, c, res, p["box"], str(path),
@@ -895,6 +993,17 @@ def main():
                     help="how parts are found: 'auto' uses the trained detector "
                          "when detector\\impeller.pt exists")
     ap.add_argument("--detector", default="detector/impeller.pt")
+    ap.add_argument("--every", type=int, default=2,
+                    help="check parts every Nth frame, show every frame (default 2; 1 = every frame)")
+    ap.add_argument("--no-half", dest="half", action="store_false",
+                    help="turn off half precision (it is on by default on the GPU)")
+    ap.add_argument("--det-size", type=int, default=None,
+                    help="detector input size (default 832; 640 is faster)")
+    ap.add_argument("--trust-stage-one", action="store_true",
+                    help="call a part defective even when no defect type is found "
+                         "(by default both models must agree)")
+    ap.add_argument("--timing", action="store_true",
+                    help="print how long each step takes, every 60 frames")
     ap.add_argument("--det-conf", type=float, default=0.5,
                     help="detector: how sure it must be to call something a part")
     ap.add_argument("--backend", choices=["auto", "dshow", "msmf", "any"],
@@ -903,9 +1012,11 @@ def main():
     ap.add_argument("--threshold", type=float, default=0.5)
     ap.add_argument("--smooth", type=float, default=0.35)
     ap.add_argument("--out", default="scans", help="where session folders go")
+    ap.add_argument("--stage-one", metavar="RUN_DIR", default=None,
+                    help="a results\\alexnet-... folder to use instead of the newest")
     args = ap.parse_args()
 
-    run_dir = L.newest_stage_one()
+    run_dir = Path(args.stage_one) if args.stage_one else L.newest_stage_one()
     if run_dir is None:
         raise SystemExit("No trained stage one found under results\\.")
     s1 = run_dir / "model_parameters.pth"
@@ -917,6 +1028,11 @@ def main():
     print(f"Stage two : {s2 or 'not found -- run apply_defect_types.py --no-pos-weight'}")
     print("Loading ...")
     inspector = L.Inspector(s1, names, s2, meta)
+    if args.half and str(inspector.device).startswith("cuda"):
+        inspector.one.half()
+        if inspector.two is not None:
+            inspector.two.half()
+        print("Half precision on")
     print(f"Running on {inspector.device}")
     args.finder_fn = make_finder(args)
     print(f"Finding parts with the {args.finder_fn.name}")
@@ -934,7 +1050,8 @@ def main():
         run_folder(inspector, args, cuts, session)
     else:
         run_live(inspector, args, cuts, doubtful, session)
-        session.write_json()
+        if session.records:      # an empty session.json would hide the last
+            session.write_json() # real one from api.py --live
         good, bad, _ = session.tally()
         print(f"Session saved: {good + bad} parts ({good} good, {bad} defective) "
               f"in {session.dir}")

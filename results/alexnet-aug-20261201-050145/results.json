@@ -1,0 +1,1381 @@
+{
+  "schema_version": "1.0",
+  "run": {
+    "model": "AlexNet-aug",
+    "started_at": "2026-12-01T05:01:45.380393+00:00",
+    "finished_at": "2026-12-01T05:09:23.845059+00:00",
+    "duration_seconds": 458.46,
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26100-SP0",
+    "notes": null
+  },
+  "hyperparameters": {
+    "epochs": 100,
+    "batch_size": 16,
+    "learning_rate": 0.0001,
+    "optimizer": "Adam",
+    "criterion": "CrossEntropyLoss",
+    "image_size": [
+      224,
+      224,
+      3
+    ],
+    "pretrained": true,
+    "device": "cuda",
+    "train_images": 7205,
+    "val_images": 160,
+    "augment": true,
+    "augmentation": [
+      "RandomHorizontalFlip(p=0.5)",
+      "RandomVerticalFlip(p=0.5)",
+      "RandomRotation(degrees=20)",
+      "ColorJitter(brightness=0.2, contrast=0.2)"
+    ],
+    "epochs_requested": 100,
+    "early_stopping_patience": 10,
+    "dev_images": 80
+  },
+  "early_stopping": {
+    "patience": 10,
+    "min_delta": 0.0,
+    "watched_set": "dev",
+    "watched_images": 80,
+    "best_epoch": 2,
+    "best_watched_loss": 0.100916,
+    "epochs_run": 13,
+    "epochs_requested": 100,
+    "stopped_early": true,
+    "restored_best_weights": true
+  },
+  "epochs": [
+    {
+      "epoch": 0,
+      "train_loss": 0.20766,
+      "train_accuracy_pct": 90.423317,
+      "dev_loss": 0.129839,
+      "dev_accuracy_pct": 98.75,
+      "val_loss": 0.089615,
+      "val_accuracy_pct": 97.5,
+      "seconds": 40.14,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.079043,
+      "train_accuracy_pct": 97.238029,
+      "dev_loss": 0.143792,
+      "dev_accuracy_pct": 96.25,
+      "val_loss": 0.114414,
+      "val_accuracy_pct": 96.875,
+      "seconds": 39.74,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.071099,
+      "train_accuracy_pct": 97.571131,
+      "dev_loss": 0.100916,
+      "dev_accuracy_pct": 97.5,
+      "val_loss": 0.095794,
+      "val_accuracy_pct": 97.5,
+      "seconds": 37.83,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.044722,
+      "train_accuracy_pct": 98.570437,
+      "dev_loss": 0.155117,
+      "dev_accuracy_pct": 97.5,
+      "val_loss": 0.109699,
+      "val_accuracy_pct": 98.125,
+      "seconds": 32.9,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.046196,
+      "train_accuracy_pct": 98.320611,
+      "dev_loss": 0.161778,
+      "dev_accuracy_pct": 97.5,
+      "val_loss": 0.131214,
+      "val_accuracy_pct": 97.5,
+      "seconds": 31.82,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.029693,
+      "train_accuracy_pct": 99.153366,
+      "dev_loss": 0.13292,
+      "dev_accuracy_pct": 98.75,
+      "val_loss": 0.141701,
+      "val_accuracy_pct": 97.5,
+      "seconds": 33.93,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.026404,
+      "train_accuracy_pct": 99.153366,
+      "dev_loss": 0.160807,
+      "dev_accuracy_pct": 97.5,
+      "val_loss": 0.129912,
+      "val_accuracy_pct": 96.25,
+      "seconds": 33.96,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.018702,
+      "train_accuracy_pct": 99.403192,
+      "dev_loss": 0.385622,
+      "dev_accuracy_pct": 96.25,
+      "val_loss": 0.213921,
+      "val_accuracy_pct": 96.875,
+      "seconds": 34.06,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.021408,
+      "train_accuracy_pct": 99.195003,
+      "dev_loss": 0.173932,
+      "dev_accuracy_pct": 98.75,
+      "val_loss": 0.104864,
+      "val_accuracy_pct": 98.75,
+      "seconds": 34.17,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.033719,
+      "train_accuracy_pct": 99.111728,
+      "dev_loss": 0.149851,
+      "dev_accuracy_pct": 97.5,
+      "val_loss": 0.084798,
+      "val_accuracy_pct": 97.5,
+      "seconds": 34.08,
+      "learning_rate": 1e-05
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.008836,
+      "train_accuracy_pct": 99.764053,
+      "dev_loss": 0.177601,
+      "dev_accuracy_pct": 98.75,
+      "val_loss": 0.095819,
+      "val_accuracy_pct": 98.75,
+      "seconds": 34.41,
+      "learning_rate": 1e-05
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.004496,
+      "train_accuracy_pct": 99.847328,
+      "dev_loss": 0.197135,
+      "dev_accuracy_pct": 98.75,
+      "val_loss": 0.099989,
+      "val_accuracy_pct": 98.75,
+      "seconds": 34.18,
+      "learning_rate": 1e-05
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.001925,
+      "train_accuracy_pct": 99.958362,
+      "dev_loss": 0.219995,
+      "dev_accuracy_pct": 98.75,
+      "val_loss": 0.122948,
+      "val_accuracy_pct": 98.75,
+      "seconds": 34.61,
+      "learning_rate": 1e-05
+    }
+  ],
+  "final_metrics": {
+    "total_samples": 160,
+    "correct": 156,
+    "incorrect": 4,
+    "accuracy_pct": 97.5,
+    "macro_f1": 0.9618,
+    "class_names": [
+      "def_front",
+      "ok_front"
+    ],
+    "confusion_matrix": [
+      [
+        125,
+        2
+      ],
+      [
+        2,
+        31
+      ]
+    ],
+    "confusion_matrix_orientation": "rows=true, cols=predicted",
+    "per_class": [
+      {
+        "class_index": 0,
+        "class_name": "def_front",
+        "true_count": 127,
+        "true_pct": 79.38,
+        "predicted_count": 127,
+        "predicted_pct": 79.38,
+        "precision": 0.9843,
+        "recall": 0.9843,
+        "f1": 0.9843,
+        "support": 127
+      },
+      {
+        "class_index": 1,
+        "class_name": "ok_front",
+        "true_count": 33,
+        "true_pct": 20.62,
+        "predicted_count": 33,
+        "predicted_pct": 20.62,
+        "precision": 0.9394,
+        "recall": 0.9394,
+        "f1": 0.9394,
+        "support": 33
+      }
+    ],
+    "inspection_summary": {
+      "defect_classes": [
+        "def_front"
+      ],
+      "pieces_inspected": 160,
+      "actual_damaged_count": 127,
+      "actual_damaged_pct": 79.38,
+      "model_flagged_damaged_count": 127,
+      "model_flagged_damaged_pct": 79.38,
+      "true_positive": 125,
+      "false_positive": 2,
+      "false_negative": 2,
+      "true_negative": 31,
+      "missed_damaged_pct": 1.57,
+      "false_alarm_pct": 6.06
+    }
+  },
+  "predictions": [
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_109.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1094.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1133.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1169.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1179.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1244.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_126.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1670.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1689.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1850.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1963.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_1976.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2148.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9669
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2150.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2356.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2457.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2659.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2769.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2813.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_2875.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_3745.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-train__cast_def_0_5546.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-val__new__0_1353.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\c-val__new__0_2783.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1053.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1091.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9999
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_114.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1155.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1226.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1257.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1411.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1432.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_146.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1495.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1534.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1589.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1729.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_1794.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9999
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2022.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2090.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2096.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2102.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2141.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_219.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2259.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2310.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2320.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2426.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2483.jpeg",
+      "true": "def_front",
+      "predicted": "ok_front",
+      "correct": false,
+      "confidence": 0.9772
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2639.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2640.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2649.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2690.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9975
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2834.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2837.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2855.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2900.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_2973.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3104.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3105.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3185.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_324.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3252.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3334.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_335.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.7341
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3457.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3460.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3487.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3495.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3631.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3812.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3867.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_3869.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9999
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4026.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4030.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4034.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4171.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9999
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4229.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4336.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4677.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_469.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4787.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_4932.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9726
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5034.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5093.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5113.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9993
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5167.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5224.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5239.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5336.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5339.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5363.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5421.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5430.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_5892.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_604.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_624.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9993
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_6454.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_6610.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_6837.jpeg",
+      "true": "def_front",
+      "predicted": "ok_front",
+      "correct": false,
+      "confidence": 0.9987
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_6929.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_717.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_7216.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_7264.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_7286.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_7410.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_7431.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_7924.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_8045.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_8112.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_8236.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_8321.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_8415.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_852.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9639
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_8667.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_8711.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9051.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9262.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 0.9998
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9276.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9325.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9453.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9475.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9498.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9520.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9615.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9687.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\def_front\\o__cast_def_0_9836.jpeg",
+      "true": "def_front",
+      "predicted": "def_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\c-train__cast_ok_0_128.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9999
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\c-train__cast_ok_0_1755.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.997
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\c-train__cast_ok_0_1763.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9998
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_1021.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9848
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_1584.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.877
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_1665.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9985
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_1825.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.5349
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_1963.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9989
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_2046.jpeg",
+      "true": "ok_front",
+      "predicted": "def_front",
+      "correct": false,
+      "confidence": 0.62
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_2588.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.97
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_2622.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9999
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_2781.jpeg",
+      "true": "ok_front",
+      "predicted": "def_front",
+      "correct": false,
+      "confidence": 0.7438
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_3214.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.7393
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_3966.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9997
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_4031.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9983
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_4177.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9953
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_4295.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.8287
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_4930.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9894
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_4974.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9998
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_5173.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9928
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_5327.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 1.0
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_5447.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9107
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_5472.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.8482
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_5565.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.8632
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_5625.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9533
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_6055.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9991
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_8126.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9708
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_8438.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9831
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_850.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.814
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_8762.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9862
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_9026.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9994
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_9235.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.8814
+    },
+    {
+      "file": "C:\\Users\\jackm\\CodingFolder\\Electronics-Manufacturing-Capstone-26-27\\data_parts\\val\\ok_front\\o__cast_ok_0_9270.jpeg",
+      "true": "ok_front",
+      "predicted": "ok_front",
+      "correct": true,
+      "confidence": 0.9863
+    }
+  ]
+}

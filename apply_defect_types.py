@@ -94,8 +94,7 @@ def load_labels(key_path, labels_path):
             v = [row[f].strip() for f in FLAGS]
             if all(x in ("0", "1") for x in v):
                 out.append((str(norm(key[i])), [int(x) for x in v]))
-            elif all(x == "?" for x in v):
-                out.append((str(norm(key[i])), [0, 0, 0, 0]))
+            # an all-'?' row is a skipped or unreadable card, not a clean one
     return out
 
 
@@ -180,6 +179,8 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default="data_clean")
     ap.add_argument("--class-name", default="def_front")
+    ap.add_argument("--camera-aug", action="store_true",
+                    help="train on images made to look like the live camera")
     ap.add_argument("--rounds", default=None,
                     help="comma-separated labelling rounds to train on, e.g. "
                          "r2,r3 -- reads defect_types/blind_key_<tag>.csv and "
@@ -242,7 +243,7 @@ def main():
     print(f"\nEpochs: {args.epochs}  ({why})")
 
     # ---------------- train on everything we have ----------------
-    ttf, vtf = transforms_for()
+    ttf, vtf = transforms_for(camera=args.camera_aug)
     tl = DataLoader(DS(items, ttf), batch_size=args.batch_size, shuffle=True)
     model = build_model(args.arch, len(FLAGS), args.freeze, device, None)
     pw = torch.tensor([(len(Y) - Y[:, k].sum()) / max(Y[:, k].sum(), 1)

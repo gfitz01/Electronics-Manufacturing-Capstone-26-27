@@ -210,9 +210,11 @@ class Inspector:
         torch = self.torch
         x = torch.stack([self.tf(self.Image.fromarray(a)) for a in rgb_list])
         x = x.to(self.device)
+        if next(self.one.parameters()).dtype == torch.float16:
+            x = x.half()
         with torch.no_grad():
-            p1 = torch.softmax(self.one(x), 1)[:, self.def_index].cpu().numpy()
-            p2 = (torch.sigmoid(self.two(x)).cpu().numpy()
+            p1 = torch.softmax(self.one(x).float(), 1)[:, self.def_index].cpu().numpy()
+            p2 = (torch.sigmoid(self.two(x).float()).cpu().numpy()
                   if self.two is not None else None)
         return p1, p2
 
@@ -424,6 +426,7 @@ def try_open(index, name, width=1280, height=720):
         return None, None, True
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    cap.set(cv2.CAP_PROP_FPS, 30)
     frame, dark = warm_up(cap)
     if frame is None:
         cap.release()

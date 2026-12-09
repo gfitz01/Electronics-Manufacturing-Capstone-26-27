@@ -136,6 +136,8 @@ flags = [a.lower().lstrip("-") for a in rest]
 full = "full" in flags
 clean = "clean" in flags
 augment = "augment" in flags or "aug" in flags
+camera = "camera" in flags          # make training photos look like the live camera
+augment = augment or camera
 
 HERE = Path(__file__).resolve().parent
 if data_dir:
@@ -191,6 +193,7 @@ print(f"Training on: {dataset.name}")
 print(f"  train:      {train_dir}")
 print(f"  val:        {val_dir}")
 print(f"  augment:    {'ON  (training images only)' if augment else 'off'}")
+print(f"  camera:     {'ON  (blur, low-res, washout, stretch, grain)' if camera else 'off'}")
 if patience is not None:
     print(f"  dev:        {watch_dir}")
     print(f"  stopping:   after {patience} epochs with no improvement on dev,")
@@ -202,4 +205,4 @@ print()
 
 AlexNet(str(train_dir), str(val_dir), augment=augment,
         dev_data_address=str(watch_dir) if patience is not None else None,
-        patience=patience)
+        patience=patience, camera_augment=camera)

@@ -1,0 +1,115 @@
+{
+  "flags": {
+    "fray": {
+      "threshold": 0.83,
+      "threshold_rate": 0.83,
+      "threshold_f1": 0.5,
+      "label_rate": 36.4,
+      "rate_at_half": 36.7,
+      "gap_at_half": 0.3,
+      "rate_at_threshold": 36.4,
+      "gap_at_threshold": 0.0,
+      "at_rate_cut": {
+        "f1": 0.9918,
+        "precision": 0.9918,
+        "recall": 0.9918,
+        "rate": 36.4,
+        "gap": 0.0
+      },
+      "at_f1_cut": {
+        "f1": 0.9959,
+        "precision": 0.9919,
+        "recall": 1.0,
+        "rate": 36.7,
+        "gap": 0.3
+      },
+      "f1": 0.9959,
+      "precision": 0.9919,
+      "recall": 1.0
+    },
+    "chip": {
+      "threshold": 0.33,
+      "threshold_rate": 0.33,
+      "threshold_f1": 0.29,
+      "label_rate": 27.8,
+      "rate_at_half": 7.2,
+      "gap_at_half": -20.6,
+      "rate_at_threshold": 26.9,
+      "gap_at_threshold": -0.9,
+      "at_rate_cut": {
+        "f1": 0.4699,
+        "precision": 0.4778,
+        "recall": 0.4624,
+        "rate": 26.9,
+        "gap": -0.9
+      },
+      "at_f1_cut": {
+        "f1": 0.487,
+        "precision": 0.4088,
+        "recall": 0.6022,
+        "rate": 40.9,
+        "gap": 13.1
+      },
+      "f1": 0.487,
+      "precision": 0.4088,
+      "recall": 0.6022
+    },
+    "spot": {
+      "threshold": 0.41,
+      "threshold_rate": 0.41,
+      "threshold_f1": 0.32,
+      "label_rate": 37.0,
+      "rate_at_half": 23.3,
+      "gap_at_half": -13.7,
+      "rate_at_threshold": 37.6,
+      "gap_at_threshold": 0.6,
+      "at_rate_cut": {
+        "f1": 0.672,
+        "precision": 0.6667,
+        "recall": 0.6774,
+        "rate": 37.6,
+        "gap": 0.6
+      },
+      "at_f1_cut": {
+        "f1": 0.7247,
+        "precision": 0.638,
+        "recall": 0.8387,
+        "rate": 48.7,
+        "gap": 11.6
+      },
+      "f1": 0.7247,
+      "precision": 0.638,
+      "recall": 0.8387
+    },
+    "slash": {
+      "threshold": 0.44,
+      "threshold_rate": 0.44,
+      "threshold_f1": 0.25,
+      "label_rate": 31.0,
+      "rate_at_half": 27.8,
+      "gap_at_half": -3.3,
+      "rate_at_threshold": 31.3,
+      "gap_at_threshold": 0.3,
+      "at_rate_cut": {
+        "f1": 0.6411,
+        "precision": 0.6381,
+        "recall": 0.6442,
+        "rate": 31.3,
+        "gap": 0.3
+      },
+      "at_f1_cut": {
+        "f1": 0.7004,
+        "precision": 0.5882,
+        "recall": 0.8654,
+        "rate": 45.7,
+        "gap": 14.6
+      },
+      "f1": 0.7004,
+      "precision": 0.5882,
+      "recall": 0.8654
+    }
+  },
+  "pos_weight": false,
+  "labels": 335,
+  "note": "cutoffs chosen on out-of-fold predictions; gaps are percentage points against the hand labels"
+}

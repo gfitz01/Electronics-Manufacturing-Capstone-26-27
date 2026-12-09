@@ -1,0 +1,12 @@
+{
+  "tag": "r4",
+  "flags": [
+    "fray",
+    "chip",
+    "spot",
+    "slash"
+  ],
+  "sampling": "data_parts train, one per photo, unlabelled",
+  "pool": 338,
+  "seed": 4
+}

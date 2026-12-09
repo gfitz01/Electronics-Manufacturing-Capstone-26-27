@@ -115,7 +115,7 @@ def load_labels(key_path, labels_path):
                 f"{labels_path} has columns {sorted(cols)}; this needs "
                 f"id,{','.join(FLAGS)}.\nThat is probably an earlier round's "
                 "file -- check which my_labels*.csv you passed.")
-        out = []
+        out, skipped = [], 0
         for row in reader:
             i = int(row["id"])
             if i not in key:
@@ -123,11 +123,15 @@ def load_labels(key_path, labels_path):
             vals = [row[f].strip() for f in FLAGS]
             if all(v in ("0", "1") for v in vals):
                 y = [int(v) for v in vals]
-            elif all(v == "?" for v in vals):
-                y = [0, 0, 0, 0]      # "nothing wrong with it" -- a real answer
             else:
+                # The labelling page writes '?' in every column for a card you
+                # skipped or marked unreadable (0). "Nothing wrong with it" is
+                # written as 0,0,0,0, so a '?' row is a missing answer.
+                skipped += 1
                 continue
             out.append((str(norm(key[i])), y))
+    if skipped:
+        print(f"  {labels_path}: {skipped} rows skipped as unreadable or unanswered")
     return out
 
 
@@ -241,17 +245,22 @@ def build_model(arch, n_out, freeze, device, init_weights=None):
     return m.to(device)
 
 
-def transforms_for(size=224):
+def transforms_for(size=224, camera=False):
     from torchvision import transforms
-    train = transforms.Compose([
+    steps = [
         transforms.Grayscale(num_output_channels=3),
         transforms.Resize((size, size)),
         transforms.RandomHorizontalFlip(),
         transforms.RandomVerticalFlip(),
         transforms.RandomRotation(180),      # the parts have no canonical up
         transforms.ColorJitter(0.2, 0.2),
-        transforms.ToTensor(),
-    ])
+    ]
+    post = [transforms.ToTensor()]
+    if camera:                               # the live-camera look, camera_augment.py
+        import camera_augment as cam
+        steps += cam.camera_pil()
+        post += [cam.PrintGrain()]
+    train = transforms.Compose(steps + post)
     val = transforms.Compose([
         transforms.Grayscale(num_output_channels=3),
         transforms.Resize((size, size)),
@@ -278,7 +287,7 @@ def run_fold(train_items, val_items, args, device, pos_weight):
     import torch.nn as nn
     from torch.utils.data import DataLoader
 
-    ttf, vtf = transforms_for()
+    ttf, vtf = transforms_for(camera=args.camera_aug)
     tl = DataLoader(DS(train_items, ttf), batch_size=args.batch_size,
                     shuffle=True, num_workers=0)
     vl = DataLoader(DS(val_items, vtf), batch_size=args.batch_size,
@@ -528,6 +537,8 @@ def main():
     ap.add_argument("--key", default="defect_types/blind_key_r2.csv")
     ap.add_argument("--labels", default="defect_types/labels_r2.csv")
     ap.add_argument("--duplicates", default="rotation_duplicates.csv")
+    ap.add_argument("--camera-aug", action="store_true",
+                    help="train on images made to look like the live camera")
     ap.add_argument("--arch", default="alexnet", choices=["alexnet", "resnet18"])
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=16)
@@ -660,8 +671,22 @@ def main():
                 w.writerow([f"{v:.4f}" for v in pr] + [int(v) for v in yr])
         print(f"  wrote {oof_path}  (every held-out prediction, so cutoffs can")
         print( "        be recomputed without retraining)")
+        hand = {}
+        if th_path.is_file():
+            try:
+                hand = json.loads(th_path.read_text()).get("set_by_hand", {}) or {}
+            except (OSError, ValueError):
+                hand = {}
+        for f, h in hand.items():
+            if f in th and "now" in h:
+                th[f]["measured"] = th[f].get("threshold")
+                for k in ("threshold", "threshold_f1", "threshold_rate"):
+                    th[f][k] = h["now"]
+                print(f"  {f}: keeping the cutoff set by hand, {h['now']} "
+                      f"(this run measured {th[f]['measured']})")
         th_path.write_text(json.dumps(
             {"flags": th,
+             **({"set_by_hand": hand} if hand else {}),
              "pos_weight": not args.no_pos_weight,
              "labels": int(len(oof["Y"])),
              "note": "cutoffs chosen on out-of-fold predictions; "

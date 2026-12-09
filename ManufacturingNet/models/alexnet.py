@@ -127,7 +127,7 @@ class AlexNet():
 
     def __init__(self, train_data_address, val_data_address, shuffle=True,
                  augment=False, dev_data_address=None, patience=None,
-                 min_delta=0.0, restore_best=True):
+                 min_delta=0.0, restore_best=True, camera_augment=False):
 
         # Lists used in the functions below
         self.criterion_list = {1: nn.CrossEntropyLoss(), 2: torch.nn.L1Loss(
@@ -139,6 +139,8 @@ class AlexNet():
         # augment=True applies random flips, rotation and brightness/contrast
         # jitter to the TRAINING images only. See build_transforms().
         self.augment = augment
+        # camera_augment=True adds the live-camera look (see camera_augment.py)
+        self.camera_augment = camera_augment
 
         # Early stopping. patience=None trains for the full number of epochs,
         # which is what this library has always done. With a patience, the
@@ -501,8 +503,19 @@ class AlexNet():
             "ColorJitter(brightness=0.2, contrast=0.2)",
         ]
 
-        train_transform = transforms.Compose(
-            base + augmentations + [transforms.ToTensor()])
+        post = [transforms.ToTensor()]
+        if getattr(self, "camera_augment", False):
+            try:
+                import camera_augment as cam
+            except ImportError:
+                sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
+                    os.path.abspath(__file__)))))
+                import camera_augment as cam
+            augmentations = augmentations + cam.camera_pil()
+            post = post + [cam.PrintGrain()]
+            self.augmentation_used = self.augmentation_used + cam.DESCRIPTION
+
+        train_transform = transforms.Compose(base + augmentations + post)
 
         print('Augmentation enabled for the training set:')
         for step in self.augmentation_used:
