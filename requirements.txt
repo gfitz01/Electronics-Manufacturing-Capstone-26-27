@@ -12,9 +12,15 @@ matplotlib>=3.6
 scikit-learn>=1.2
 xgboost>=1.7
 timm>=0.9
+tqdm>=4.64
 Pillow>=9.0
 requests>=2.28
+opencv-python>=4.8
+pandas>=2.0
 
 # Optional: only needed for the Google Drive download path, which is no longer
 # required (see QUICKSTART.md).
 # gdown>=5.1
+
+# Optional: only needed for YOLO-based multi-part detector training and inference.
+# ultralytics>=8.0

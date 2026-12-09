@@ -39,13 +39,17 @@ setup(name=package_name,
           'xgboost>=1.7',
           'scikit-learn>=1.2',
           'timm>=0.9',
+          'tqdm>=4.64',
           'Pillow>=9.0',
           'requests>=2.28',
+          'opencv-python>=4.8',
+          'pandas>=2.0',
       ],
       extras_require={
           # Only needed for the Google Drive download path, which is now
           # optional -- see ManufacturingNet/datasets/datasets.py.
           'drive': ['gdown>=5.1'],
+          'detector': ['ultralytics>=8.0'],
       },
       packages=find_packages(),
       zip_safe=False)
