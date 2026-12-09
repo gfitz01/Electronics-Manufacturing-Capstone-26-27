@@ -1,6 +1,7 @@
 import datetime
 import os
 import sys
+import tempfile
 import time
 
 import matplotlib.pyplot as plt
@@ -18,7 +19,56 @@ import torchvision
 from torch.utils import data as data_utils
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
-from torchvision.models import alexnet
+from torchvision.models import alexnet, AlexNet_Weights
+from ManufacturingNet.models._backbone_utils import adapt_first_conv
+from ManufacturingNet.reporting import RunReport
+
+
+class EarlyStopper:
+    """Decides when training has stopped improving.
+
+    Watches one number per epoch -- the loss on a held-out set -- and counts
+    epochs since the best one. `patience` epochs without a better result means
+    training has finished learning and is only fitting the training images
+    harder, so it stops.
+
+    A note on which set to watch. Stopping on the set you report accuracy on
+    quietly biases that accuracy: you are choosing, out of 100 candidate
+    models, the one that happens to score best on the test. Give it a separate
+    dev set carved out of TRAINING (make_grouped_split.py --dev-frac) and the
+    test set stays untouched.
+
+    min_delta guards against stopping on noise: an improvement smaller than it
+    does not reset the counter.
+    """
+
+    def __init__(self, patience, min_delta=0.0):
+        self.patience = patience
+        self.min_delta = float(min_delta)
+        self.best = float("inf")
+        self.best_epoch = None
+        self.epochs_since_best = 0
+
+    def update(self, epoch, loss):
+        """Record one epoch. True when it is the new best."""
+        if loss is None:
+            return False
+        if loss < self.best - self.min_delta:
+            self.best = float(loss)
+            self.best_epoch = int(epoch)
+            self.epochs_since_best = 0
+            return True
+        self.epochs_since_best += 1
+        return False
+
+    @property
+    def should_stop(self):
+        return (self.patience is not None
+                and self.epochs_since_best >= self.patience)
+
+
+def _round_6(value):
+    return None if value is None else round(float(value), 6)
 
 
 def conv2D_output_size(img_size, kernel_size, stride, padding):
@@ -58,12 +108,12 @@ class Network(nn.Module):
             else:
                 print("Please enter valid input")
 
-        model = alexnet(pretrained=self.pretrained)
-        model.features[0] = nn.Conv2d(self.channel, 64, kernel_size=(
-            3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+        weights = AlexNet_Weights.IMAGENET1K_V1 if self.pretrained else None
+        model = alexnet(weights=weights)
+        model.features[0] = adapt_first_conv(model.features[0], self.channel)
         model.classifier[-1] = nn.Linear(4096, self.num_class)
 
-        self.net = model.double()
+        self.net = model.float()
         spacing()
         
 # The following class will be called by a user. The class calls other necessary classes to build a complete pipeline required for training
@@ -75,7 +125,9 @@ class AlexNet():
 
     """
 
-    def __init__(self, train_data_address, val_data_address, shuffle=True):
+    def __init__(self, train_data_address, val_data_address, shuffle=True,
+                 augment=False, dev_data_address=None, patience=None,
+                 min_delta=0.0, restore_best=True, camera_augment=False):
 
         # Lists used in the functions below
         self.criterion_list = {1: nn.CrossEntropyLoss(), 2: torch.nn.L1Loss(
@@ -84,6 +136,28 @@ class AlexNet():
         self.train_address = train_data_address
         self.val_address = val_data_address
         self.shuffle = shuffle
+        # augment=True applies random flips, rotation and brightness/contrast
+        # jitter to the TRAINING images only. See build_transforms().
+        self.augment = augment
+        # camera_augment=True adds the live-camera look (see camera_augment.py)
+        self.camera_augment = camera_augment
+
+        # Early stopping. patience=None trains for the full number of epochs,
+        # which is what this library has always done. With a patience, the
+        # number of epochs asked for becomes a ceiling: training ends once the
+        # watched loss has not improved for that many epochs, and the weights
+        # from the best epoch are restored (restore_best), instead of the last
+        # epoch's -- which is what gets saved otherwise, best or not.
+        #
+        # dev_data_address is the set to watch: a folder of images held out of
+        # training, NOT the validation set the final metrics come from. Leave
+        # it None and the validation set is watched instead, which trains fine
+        # but makes the reported accuracy slightly optimistic; the run warns
+        # and records which set it used.
+        self.dev_address = dev_data_address
+        self.patience = patience
+        self.min_delta = min_delta
+        self.restore_best = restore_best
 
         self.get_default_paramters()            # getting default parameters argument
 
@@ -93,7 +167,12 @@ class AlexNet():
         self.get_image_size()  # getting the image size (resized or original)
 
         # building a network architecture
-        self.net = (Network(self.img_size, self.num_classes)).net
+        network = Network(self.img_size, self.num_classes)
+        # keep the pretrained flag on the wrapper so the run report records it
+        # (it previously lived only on the discarded Network object and logged
+        # as null)
+        self.pretrained = network.pretrained
+        self.net = network.net
 
         print('='*25)
         print('3/7 - Batch size input')
@@ -380,6 +459,72 @@ class AlexNet():
             else:
                 print('Please enter a valid input')
 
+    def build_transforms(self):
+
+        # Method returning (train_transform, val_transform).
+        #
+        # Augmentation is applied to TRAINING images only. The validation set
+        # must stay fixed, otherwise the score changes run to run for reasons
+        # that have nothing to do with the model and the two are not
+        # comparable.
+
+        height, width = self.img_size[0], self.img_size[1]
+        channels = self.img_size[-1]
+
+        base = [
+            transforms.Grayscale(num_output_channels=channels),
+            transforms.Resize(
+                (height, width),
+                interpolation=transforms.InterpolationMode.BILINEAR),
+        ]
+
+        val_transform = transforms.Compose(base + [transforms.ToTensor()])
+
+        if not self.augment:
+            self.augmentation_used = None
+            return val_transform, val_transform
+
+        # Chosen for this problem: the castings are circular and photographed
+        # centred, so a part can legitimately arrive at any angle and either
+        # mirroring. Brightness/contrast jitter stands in for lighting drift.
+        # Nothing here crops, because a defect near the rim must not be cut
+        # out of frame -- that would relabel the image rather than vary it.
+        augmentations = [
+            transforms.RandomHorizontalFlip(p=0.5),
+            transforms.RandomVerticalFlip(p=0.5),
+            transforms.RandomRotation(degrees=20),
+            transforms.ColorJitter(brightness=0.2, contrast=0.2),
+        ]
+
+        self.augmentation_used = [
+            "RandomHorizontalFlip(p=0.5)",
+            "RandomVerticalFlip(p=0.5)",
+            "RandomRotation(degrees=20)",
+            "ColorJitter(brightness=0.2, contrast=0.2)",
+        ]
+
+        post = [transforms.ToTensor()]
+        if getattr(self, "camera_augment", False):
+            try:
+                import camera_augment as cam
+            except ImportError:
+                sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
+                    os.path.abspath(__file__)))))
+                import camera_augment as cam
+            augmentations = augmentations + cam.camera_pil()
+            post = post + [cam.PrintGrain()]
+            self.augmentation_used = self.augmentation_used + cam.DESCRIPTION
+
+        train_transform = transforms.Compose(base + augmentations + post)
+
+        print('Augmentation enabled for the training set:')
+        for step in self.augmentation_used:
+            print('   ', step)
+        print('Validation set left unaugmented.')
+        spacing()
+
+        return train_transform, val_transform
+
     def main(self):
 
         # Method integrating all the functions and training the model
@@ -396,14 +541,13 @@ class AlexNet():
         print(' ')
         print('='*25)
 
-        image_transform = transforms.Compose([transforms.Grayscale(
-            num_output_channels=self.img_size[-1]), transforms.Resize((self.img_size[:-1]), interpolation=2), transforms.ToTensor()])
+        train_transform, val_transform = self.build_transforms()
 
         self.train_dataset = torchvision.datasets.ImageFolder(
-            root=self.train_address, transform=image_transform)            # creating the training dataset
+            root=self.train_address, transform=train_transform)            # creating the training dataset
 
         self.val_dataset = torchvision.datasets.ImageFolder(
-            root=self.val_address, transform=image_transform)             # creating the validation dataset
+            root=self.val_address, transform=val_transform)             # creating the validation dataset
 
         # creating the training dataset dataloadet
         self.train_loader = torch.utils.data.DataLoader(
@@ -413,6 +557,50 @@ class AlexNet():
         self.dev_loader = torch.utils.data.DataLoader(
             self.val_dataset, batch_size=self.batchsize)
 
+        # the early-stopping watch set, if one was given
+        self.earlystop_dataset = None
+        self.earlystop_loader = None
+        if self.patience is not None and self.dev_address:
+            self.earlystop_dataset = torchvision.datasets.ImageFolder(
+                root=self.dev_address, transform=val_transform)
+            self.earlystop_loader = torch.utils.data.DataLoader(
+                self.earlystop_dataset, batch_size=self.batchsize)
+            print(f'Early stopping watches {len(self.earlystop_dataset)} '
+                  f'images in {self.dev_address}')
+        elif self.patience is not None:
+            print('Early stopping watches the VALIDATION set, because no dev '
+                  'set was given.')
+            print('  The reported accuracy is then slightly optimistic: the '
+                  'stopping epoch')
+            print('  was chosen using the same images. Pass a dev folder to '
+                  'avoid that.')
+
+        # structured run report -- see ManufacturingNet/reporting/run_report.py
+        self.report = RunReport(
+            # name carries the augmentation setting so the results directory
+            # says which run it was without opening the JSON
+            model_name="AlexNet-aug" if self.augment else "AlexNet",
+            class_names=self.train_dataset.classes,
+            hyperparameters={
+                "epochs": self.numEpochs,
+                "batch_size": self.batchsize,
+                "learning_rate": self.lr,
+                "optimizer": type(self.optimizer).__name__,
+                "criterion": type(self.criterion).__name__,
+                "image_size": list(self.img_size),
+                "pretrained": getattr(self, "pretrained", None),
+                "device": str(self.device),
+                "train_images": len(self.train_dataset),
+                "val_images": len(self.val_dataset),
+                "augment": bool(self.augment),
+                "augmentation": getattr(self, "augmentation_used", None),
+                "epochs_requested": self.numEpochs,
+                "early_stopping_patience": self.patience,
+                "dev_images": (len(self.earlystop_dataset)
+                               if self.earlystop_dataset is not None else None),
+            },
+        )
+
         self.train_model()          # training the model
 
         self.get_loss_graph()           # saving the loss graph
@@ -421,6 +609,7 @@ class AlexNet():
 
             self.get_accuracy_graph()           # saving the accuracy graph
             self.get_confusion_matrix()         # printing confusion matrix
+            self.save_report()          # writing results.json / summary.csv
 
         self._save_model()              # saving model paramters
 
@@ -437,8 +626,18 @@ class AlexNet():
             save_model = input(
                 'Do you want to save the model weights? (y/n): ').replace(' ','')
             if save_model.lower() == 'y' or save_model.lower() == 'yes':
-                path = 'model_parameters.pth'
+                # Save into this run's own results directory. The previous
+                # behaviour wrote to a fixed 'model_parameters.pth' in the
+                # working directory, so every run silently destroyed the
+                # previous run's weights -- which makes comparing two trained
+                # models impossible.
+                run_dir = getattr(self, 'run_dir', None)
+                if run_dir:
+                    path = os.path.join(run_dir, 'model_parameters.pth')
+                else:
+                    path = 'model_parameters.pth'
                 torch.save(self.net.state_dict(), path)
+                print(f'Model weights saved to {path}')
                 gate = 1
             elif save_model.lower() == 'n' or save_model.lower() == 'no':
                 gate = 1
@@ -468,10 +667,21 @@ class AlexNet():
         self.training_acc = []
         self.dev_loss = []
         self.dev_accuracy = []
-        total_predictions = 0.0
-        correct_predictions = 0.0
 
         print('Training the model...')
+
+        stopper = (EarlyStopper(self.patience, self.min_delta)
+                   if self.patience is not None else None)
+        # The best epoch's weights go to a scratch file rather than staying in
+        # RAM. A copy of this network is ~230 MB, and holding one (briefly two,
+        # while copying) alongside training is enough to push a busy machine
+        # into swapping or being killed outright.
+        best_path = (os.path.join(tempfile.gettempdir(),
+                                  f'alexnet_best_{os.getpid()}.pth')
+                     if stopper is not None and self.restore_best else None)
+        have_best = False
+        self.stopped_early = False
+        epochs_run = 0
 
         for epoch in range(self.numEpochs):
 
@@ -479,11 +689,16 @@ class AlexNet():
             self.net.train()
             print('Epoch_Number: ', epoch)
             running_loss = 0.0
+            # BUGFIX: these counters used to live outside the epoch loop, so
+            # "training accuracy" was cumulative across every epoch seen so
+            # far rather than the accuracy of this epoch.
+            total_predictions = 0.0
+            correct_predictions = 0.0
 
             for batch_idx, (data, target) in enumerate(self.train_loader):
 
                 self.optimizer.zero_grad()
-                data = data.double().to(self.device)
+                data = data.float().to(self.device)
                 target = target.to(self.device)
                 outputs = self.net(data)
 
@@ -507,14 +722,26 @@ class AlexNet():
             self.training_loss.append(running_loss)
             print('Training Loss: ', running_loss)
 
+            train_acc = None
             # printing the epoch accuracy only if the loss function is Cross entropy
             if self.criterion_input == '1':
 
                 acc = (correct_predictions/total_predictions)*100.0
+                train_acc = acc
                 self.training_acc.append(acc)
                 print('Training Accuracy: ', acc, '%')
 
             dev_loss, dev_acc = self.validate_model()
+
+            # the number early stopping watches: the held-out dev set when
+            # there is one, the validation set otherwise
+            if self.earlystop_loader is not None:
+                watch_loss, watch_acc = self._evaluate(self.earlystop_loader)
+                print('Dev Loss: ', watch_loss)
+                if watch_acc is not None:
+                    print('Dev Accuracy: ', watch_acc, '%')
+            else:
+                watch_loss, watch_acc = dev_loss, dev_acc
 
             if self.scheduler_input != '1':
 
@@ -526,42 +753,159 @@ class AlexNet():
             print('#'*50)
 
             self.dev_loss.append(dev_loss)
+            epochs_run = epoch + 1
 
             # saving the epoch validation accuracy only if the loss function is Cross entropy
             if self.criterion_input == '1':
 
                 self.dev_accuracy.append(dev_acc)
 
+            if getattr(self, "report", None) is not None:
+                self.report.log_epoch(
+                    epoch=epoch,
+                    train_loss=running_loss,
+                    train_accuracy=train_acc,
+                    val_loss=dev_loss,
+                    val_accuracy=dev_acc if self.criterion_input == '1' else None,
+                    seconds=end_time - start_time,
+                    learning_rate=self.optimizer.param_groups[0]['lr'],
+                    dev_loss=(watch_loss if self.earlystop_loader is not None
+                              else None),
+                    dev_accuracy=(watch_acc if self.earlystop_loader is not None
+                                  else None),
+                )
+
+            if stopper is None:
+                continue
+
+            improved = stopper.update(epoch, watch_loss)
+            if improved and best_path:
+                # the last epoch is not usually the best one, and the last is
+                # what this library saves unless something keeps the best
+                torch.save(self.net.state_dict(), best_path)
+                have_best = True
+            print(f'Best so far: epoch {stopper.best_epoch} '
+                  f'({stopper.best:.6f}); {stopper.epochs_since_best} epoch(s) '
+                  f'since. Stopping at {self.patience}.')
+
+            if stopper.should_stop:
+                print(f'Early stop: no improvement for {self.patience} epochs '
+                      f'(best was epoch {stopper.best_epoch}, '
+                      f'loss {stopper.best:.6f}).')
+                self.stopped_early = True
+                break
+
+        self._finish_early_stopping(stopper, best_path if have_best else None,
+                                    epochs_run)
+
+    def _finish_early_stopping(self, stopper, best_path, epochs_run):
+        """Put the best weights back and record how training ended."""
+        if stopper is None:
+            return
+
+        restored = False
+        if (self.restore_best and best_path
+                and stopper.best_epoch != epochs_run - 1):
+            print(f'Restoring the weights from epoch {stopper.best_epoch}, '
+                  'the best one.')
+            self.net.load_state_dict(
+                torch.load(best_path, map_location=self.device))
+            self.net.to(self.device)
+            restored = True
+            # the final metrics, confusion matrix and saved weights must all
+            # describe the model that is actually kept
+            self.validate_model()
+
+        if getattr(self, "report", None) is not None:
+            self.report.set_early_stopping(
+                patience=self.patience,
+                min_delta=self.min_delta,
+                watched_set=('dev' if self.earlystop_loader is not None
+                             else 'val'),
+                watched_images=(len(self.earlystop_dataset)
+                                if self.earlystop_dataset is not None
+                                else len(self.val_dataset)),
+                best_epoch=stopper.best_epoch,
+                best_watched_loss=_round_6(stopper.best),
+                epochs_run=epochs_run,
+                epochs_requested=self.numEpochs,
+                stopped_early=self.stopped_early,
+                restored_best_weights=restored,
+            )
+
+        if best_path and os.path.exists(best_path):
+            try:
+                os.remove(best_path)
+            except OSError:
+                pass
+
+    def _evaluate(self, loader):
+        """Loss and accuracy on a loader, with no side effects.
+
+        validate_model() also records predictions and confidences for the
+        final report, so it cannot be reused for the per-epoch early-stopping
+        check without overwriting them."""
+        self.net.eval()
+        running_loss = 0.0
+        total_predictions = 0.0
+        correct_predictions = 0.0
+        with torch.no_grad():
+            for data, target in loader:
+                data = data.float().to(self.device)
+                target = target.to(self.device)
+                outputs = self.net(data)
+                if self.criterion_input == '1':
+                    loss = self.criterion(outputs, target.long())
+                    _, predicted = torch.max(outputs.data, 1)
+                    total_predictions += target.size(0)
+                    correct_predictions += (predicted == target).sum().item()
+                else:
+                    loss = self.criterion(outputs, target)
+                running_loss += loss.item()
+        running_loss /= max(len(loader), 1)
+        acc = ((correct_predictions / total_predictions) * 100.0
+               if total_predictions else None)
+        return running_loss, acc
+
     def validate_model(self):
 
-        with torch.no_grad():
-            self.net.eval()
+        # eval() first, then run the whole pass inside no_grad(). It used to be
+        # the other way round -- no_grad() wrapped only the eval() call -- so
+        # validation built a graph for every batch it would never backprop
+        # through, spending memory and time for nothing.
+        self.net.eval()
         running_loss = 0.0
         total_predictions = 0.0
         correct_predictions = 0.0
         acc = 0
         self.actual = []
         self.predict = []
+        self.confidence = []
 
-        for batch_idx, (data, target) in enumerate(self.dev_loader):
+        with torch.no_grad():
+            for batch_idx, (data, target) in enumerate(self.dev_loader):
 
-            data = data.double().to(self.device)
-            target = target.to(self.device)
-            outputs = self.net(data)
+                data = data.float().to(self.device)
+                target = target.to(self.device)
+                outputs = self.net(data)
 
-            if self.criterion_input == '1':
+                if self.criterion_input == '1':
 
-                loss = self.criterion(outputs, target.long())
-                _, predicted = torch.max(outputs.data, 1)
-                total_predictions += target.size(0)
-                correct_predictions += (predicted == target).sum().item()
-                self.predict.append(predicted.detach().cpu().numpy())
+                    loss = self.criterion(outputs, target.long())
+                    _, predicted = torch.max(outputs.data, 1)
+                    total_predictions += target.size(0)
+                    correct_predictions += (predicted == target).sum().item()
+                    self.predict.append(predicted.detach().cpu().numpy())
+                    # softmax confidence of the winning class, for the report
+                    probabilities = F.softmax(outputs.detach(), dim=1)
+                    self.confidence.append(
+                        probabilities.max(dim=1).values.cpu().numpy())
 
-            else:
-                loss = self.criterion(outputs, target)
-                self.predict.append(outputs.detach().cpu().numpy())
-            running_loss += loss.item()
-            self.actual.append(target.detach().cpu().numpy())
+                else:
+                    loss = self.criterion(outputs, target)
+                    self.predict.append(outputs.detach().cpu().numpy())
+                running_loss += loss.item()
+                self.actual.append(target.detach().cpu().numpy())
 
         running_loss /= len(self.dev_loader)
         print('Validation Loss: ', running_loss)
@@ -614,8 +958,45 @@ class AlexNet():
             np_actual = np.concatenate((np_actual,
                                         self.actual[i].reshape(-1)),
                                         axis=0)
-        result = confusion_matrix(np_predict, np_actual)
+        # BUGFIX: sklearn's signature is confusion_matrix(y_true, y_pred).
+        # These were passed the other way round, which transposed the matrix
+        # and effectively swapped precision with recall when reading it.
+        result = confusion_matrix(np_actual, np_predict)
+        print('(rows = true class, columns = predicted class)')
         print(result)
+
+    def save_report(self, output_dir='results'):
+
+        # Method for writing the machine-readable run output. This is the
+        # file anything downstream (dashboard, spreadsheet, webapp) reads --
+        # console prints and PNG plots cannot be consumed programmatically.
+
+        if getattr(self, 'report', None) is None:
+            print('No run report to save.')
+            return None
+
+        np_predict = np.concatenate(
+            [np.asarray(p).reshape(-1) for p in self.predict], axis=0)
+        np_actual = np.concatenate(
+            [np.asarray(a).reshape(-1) for a in self.actual], axis=0)
+
+        confidences = None
+        if getattr(self, 'confidence', None):
+            confidences = np.concatenate(
+                [np.asarray(c).reshape(-1) for c in self.confidence], axis=0)
+
+        file_paths = None
+        if hasattr(self.val_dataset, 'samples'):
+            file_paths = [path for path, _ in self.val_dataset.samples]
+
+        self.report.set_predictions(np_actual, np_predict,
+                                    confidences=confidences,
+                                    file_paths=file_paths)
+        self.report.print_summary()
+        paths = self.report.save(output_dir)
+        # remember where this run's files went, so the weights land there too
+        self.run_dir = os.path.dirname(paths["results_json"])
+        return paths
 
     def get_prediction(self, x_input):
         """
